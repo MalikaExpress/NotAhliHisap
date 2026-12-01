@@ -20,27 +20,61 @@ import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 public class Main extends Application {
 
-    // Palet Warna Tema Rokok: Putih, Hitam, Merah, Coklat + Hijau Indikator
-    private static final String HITAM_ARANG   = "#141414";
-    private static final String HITAM_KARTU   = "#1F1D1D";
+    // Palet Warna Tema Rokok Modern: Hitam Arang, Coklat Filter, Merah Bara, Hijau Aman
+    private static final String HITAM_ARANG   = "#121212";
+    private static final String HITAM_KARTU   = "#1E1C1A";
+    private static final String ABU_GELAP     = "#2C2927";
     private static final String PUTIH_ASAP    = "#F5F5F5";
-    private static final String COKLAT_FILTER = "#8B5A2B";
-    private static final String COKLAT_GELAP  = "#4A2E16";
-    private static final String MERAH_BARA    = "#D32F2F";
+    private static final String TEKS_REDUP    = "#BDB5B0";
+    private static final String COKLAT_FILTER = "#9C6635";
+    private static final String COKLAT_GELAP  = "#3E2511";
+    private static final String MERAH_BARA    = "#E53935";
+    private static final String MERAH_GELAP   = "#5C1414";
     private static final String HIJAU_AMAN    = "#2E7D32";
+    private static final String HIJAU_TERANG  = "#43A047";
+
+    // 20 Daftar Pesan Peringatan Kejam untuk Zona Merah
+    private static final String[] PESAN_KEJAM = {
+        "ah gitu doang g bisa",
+        "katanya mau sehat, kok kalah sama lintingan tembakau?",
+        "paru-parumu udah minta ampun, masih aja ditambah!",
+        "lemah banget! baru segitu aja udah nyerah sama nafsu",
+        "duit dibakar, sehat hilang, nyeselnya belakangan!",
+        "zona merah woy! mata dipakai buat baca aturan!",
+        "janji ke diri sendiri aja dilanggar, gimana janji ke orang lain?",
+        "asap terus yang dikejar, napas ngos-ngosan baru tau rasa",
+        "ini aplikasi pengurang rokok, bukan absen nambah penyakit!",
+        "selamat! kamu baru aja nyicil tiket masuk rumah sakit",
+        "kok bangga sih ngelanggar batas sendiri? payah!",
+        "batang merah dipencet juga, emang susah dibilangin!",
+        "kontrol diri nol besar! rokok sekecil itu aja ngatur hidupmu",
+        "besok-besok gak usah pasang target kalau ujungnya dilanggar!",
+        "nikmatnya cuma 5 menit, rusaknya bertahun-tahun!",
+        "paru-paru hitam makin senang lihat kelakuanmu hari ini",
+        "udah dikasih jatah hijau masih serakah ambil yang merah!",
+        "ngakunya kuat, tapi nahan satu batang aja gak sanggup",
+        "terusin aja sampai napas bunyi ngik-ngik tiap malam!",
+        "gagal total! mental tempe kalah sama sebatang rokok"
+    };
+
+    private static final Random RANDOM = new Random();
 
     private Stage primaryStage;
     private int totalBatang = 0;
     private int batasHijau = 0;
     private int rokokTerhisap = 0;
-    private int sisaDetik24Jam = 24 * 3600; // 86.400 detik (24 jam)
+    private int sisaDetik24Jam = 24 * 3600;
 
     private Timeline timer24Jam;
     private Label labelTimer;
     private Label labelStatusKuota;
+    private Label lblAngkaTerhisap;
+    private Label lblAngkaSisaHijau;
+    private Label lblAngkaTotalTarget;
     private ProgressBar progressBarBahaya;
     private FlowPane gridRokok;
     private Pane lapisanAnimasiKereta;
@@ -50,18 +84,18 @@ public class Main extends Application {
     public void start(Stage stage) {
         this.primaryStage = stage;
         primaryStage.setTitle("NotAhliHisap - Stop Smoking Tracker");
-        primaryStage.setMinWidth(520);
-        primaryStage.setMinHeight(640);
+        primaryStage.setMinWidth(560);
+        primaryStage.setMinHeight(680);
 
         tampilkanSplashScreen();
         primaryStage.show();
     }
 
     // =========================================================================
-    // HALAMAN 1: SPLASH SCREEN (LOGO DILARANG MEROKOK & NAMA APLIKASI)
+    // HALAMAN 1: SPLASH SCREEN
     // =========================================================================
     private void tampilkanSplashScreen() {
-        VBox rootSplash = new VBox(20);
+        VBox rootSplash = new VBox(22);
         rootSplash.setAlignment(Pos.CENTER);
         rootSplash.setPadding(new Insets(40));
         rootSplash.setStyle(
@@ -72,126 +106,146 @@ public class Main extends Application {
         StackPane logoNoSmoking = buatLogoDilarangMerokok();
 
         Label judulApp = new Label("NotAhliHisap");
-        judulApp.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 38));
+        judulApp.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 40));
         judulApp.setTextFill(Color.web(PUTIH_ASAP));
+        judulApp.setEffect(new DropShadow(12, Color.BLACK));
 
-        Label subJudul = new Label("🚭 Bebaskan Paru-Parumu dari Asap & Bara");
+        Label subJudul = new Label("🚭 Kendalikan Asapmu, Selamatkan Paru-Parumu");
         subJudul.setFont(Font.font("Segoe UI", FontWeight.NORMAL, 15));
-        subJudul.setTextFill(Color.web("#D7CCC8"));
+        subJudul.setTextFill(Color.web(TEKS_REDUP));
 
         ProgressIndicator loading = new ProgressIndicator();
-        loading.setMaxSize(32, 32);
+        loading.setMaxSize(34, 34);
         loading.setStyle("-fx-progress-color: " + MERAH_BARA + ";");
 
         rootSplash.getChildren().addAll(logoNoSmoking, judulApp, subJudul, loading);
 
-        Scene sceneSplash = new Scene(rootSplash, 680, 720);
+        Scene sceneSplash = new Scene(rootSplash, 740, 760);
         primaryStage.setScene(sceneSplash);
 
-        FadeTransition fadeIn = new FadeTransition(Duration.seconds(1.2), rootSplash);
-        fadeIn.setFromValue(0.2);
+        FadeTransition fadeIn = new FadeTransition(Duration.seconds(1.1), rootSplash);
+        fadeIn.setFromValue(0.1);
         fadeIn.setToValue(1.0);
         fadeIn.play();
 
-        PauseTransition jeda = new PauseTransition(Duration.seconds(2.8));
+        PauseTransition jeda = new PauseTransition(Duration.seconds(2.5));
         jeda.setOnFinished(e -> tampilkanHalamanUtama());
         jeda.play();
     }
 
     private StackPane buatLogoDilarangMerokok() {
         StackPane pane = new StackPane();
-        pane.setPrefSize(150, 150);
+        pane.setPrefSize(156, 156);
 
-        Circle lingkaranLuar = new Circle(68);
+        Circle lingkaranLuar = new Circle(70);
         lingkaranLuar.setFill(Color.web(HITAM_ARANG));
         lingkaranLuar.setStroke(Color.web(MERAH_BARA));
-        lingkaranLuar.setStrokeWidth(10);
-        lingkaranLuar.setEffect(new DropShadow(20, Color.web(MERAH_BARA, 0.6)));
+        lingkaranLuar.setStrokeWidth(11);
+        lingkaranLuar.setEffect(new DropShadow(24, Color.web(MERAH_BARA, 0.65)));
 
         HBox batangRokok = new HBox(0);
         batangRokok.setAlignment(Pos.CENTER);
 
-        Rectangle filter = new Rectangle(24, 14, Color.web(COKLAT_FILTER));
-        Rectangle kertas = new Rectangle(56, 14, Color.web(PUTIH_ASAP));
-        Rectangle bara   = new Rectangle(8, 14, Color.web(MERAH_BARA));
+        Rectangle filter = new Rectangle(26, 15, Color.web(COKLAT_FILTER));
+        Rectangle kertas = new Rectangle(58, 15, Color.web(PUTIH_ASAP));
+        Rectangle bara   = new Rectangle(9, 15, Color.web(MERAH_BARA));
         batangRokok.getChildren().addAll(filter, kertas, bara);
 
-        Line garisCoret = new Line(-46, -46, 46, 46);
+        Line garisCoret = new Line(-48, -48, 48, 48);
         garisCoret.setStroke(Color.web(MERAH_BARA));
-        garisCoret.setStrokeWidth(10);
+        garisCoret.setStrokeWidth(11);
 
         pane.getChildren().addAll(lingkaranLuar, batangRokok, garisCoret);
         return pane;
     }
 
     // =========================================================================
-    // HALAMAN 2: HALAMAN UTAMA (INPUT HILANG OTOMATIS + ANIMASI KERETA ASAP)
+    // HALAMAN 2: HALAMAN UTAMA
     // =========================================================================
     private void tampilkanHalamanUtama() {
-        // StackPane membungkus rootUtama agar animasi kereta asap bisa melintas di atas layar
         StackPane pembungkusLayar = new StackPane();
 
         BorderPane rootUtama = new BorderPane();
         rootUtama.setStyle("-fx-background-color: " + HITAM_ARANG + ";");
 
-        // Lapisan transparan khusus untuk animasi kereta melewati layar (tidak menghalangi klik)
         lapisanAnimasiKereta = new Pane();
         lapisanAnimasiKereta.setMouseTransparent(true);
 
+        // --- HEADER MODERN ---
         HBox header = new HBox(12);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(16, 24, 16, 24));
+        header.setPadding(new Insets(16, 26, 16, 26));
         header.setStyle(
-            "-fx-background-color: " + HITAM_KARTU + ";" +
+            "-fx-background-color: linear-gradient(to right, " + HITAM_KARTU + ", " + COKLAT_GELAP + ");" +
             "-fx-border-color: " + COKLAT_FILTER + ";" +
             "-fx-border-width: 0 0 2 0;"
         );
+        header.setEffect(new DropShadow(10, Color.rgb(0, 0, 0, 0.5)));
 
         Label ikonHeader = new Label("🚭");
-        ikonHeader.setFont(Font.font(24));
+        ikonHeader.setFont(Font.font(26));
 
+        VBox boxJudul = new VBox(2);
         Label namaBrand = new Label("NotAhliHisap");
-        namaBrand.setFont(Font.font("Segoe UI", FontWeight.BOLD, 22));
+        namaBrand.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 22));
         namaBrand.setTextFill(Color.web(PUTIH_ASAP));
+
+        Label tagLine = new Label("Daily Cigarette Limit & Control");
+        tagLine.setFont(Font.font("Segoe UI", 11));
+        tagLine.setTextFill(Color.web(TEKS_REDUP));
+        boxJudul.getChildren().addAll(namaBrand, tagLine);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         labelTimer = new Label("⏳ 24:00:00");
-        labelTimer.setFont(Font.font("Consolas", FontWeight.BOLD, 16));
+        labelTimer.setFont(Font.font("Consolas", FontWeight.BOLD, 17));
         labelTimer.setTextFill(Color.web(PUTIH_ASAP));
         labelTimer.setStyle(
-            "-fx-background-color: " + COKLAT_GELAP + ";" +
-            "-fx-padding: 6 12 6 12;" +
-            "-fx-background-radius: 8;"
+            "-fx-background-color: " + HITAM_ARANG + ";" +
+            "-fx-border-color: " + COKLAT_FILTER + ";" +
+            "-fx-border-radius: 10;" +
+            "-fx-background-radius: 10;" +
+            "-fx-padding: 8 14 8 14;"
         );
 
-        header.getChildren().addAll(ikonHeader, namaBrand, spacer, labelTimer);
+        header.getChildren().addAll(ikonHeader, boxJudul, spacer, labelTimer);
         rootUtama.setTop(header);
 
         VBox kontenTengah = new VBox(16);
-        kontenTengah.setPadding(new Insets(20));
+        kontenTengah.setPadding(new Insets(20, 24, 20, 24));
         kontenTengah.setAlignment(Pos.TOP_CENTER);
 
-        // --- KARTU INPUT (AKAN HILANG SETELAH TARGET DIPILIH) ---
-        VBox kartuInput = new VBox(12);
+        // --- KARTU INPUT AWAL ---
+        VBox kartuInput = new VBox(16);
         kartuInput.setAlignment(Pos.CENTER);
-        kartuInput.setPadding(new Insets(18));
-        kartuInput.setMaxWidth(620);
+        kartuInput.setPadding(new Insets(28));
+        kartuInput.setMaxWidth(540);
         kartuInput.setStyle(
             "-fx-background-color: " + HITAM_KARTU + ";" +
-            "-fx-background-radius: 14;" +
+            "-fx-background-radius: 16;" +
             "-fx-border-color: " + COKLAT_FILTER + ";" +
-            "-fx-border-radius: 14;" +
+            "-fx-border-radius: 16;" +
             "-fx-border-width: 1.5;"
         );
+        kartuInput.setEffect(new DropShadow(16, Color.rgb(0, 0, 0, 0.6)));
 
-        Label labelTanya = new Label("Berapa batang rokok yang Anda habiskan dalam 1 hari?");
-        labelTanya.setFont(Font.font("Segoe UI", FontWeight.SEMI_BOLD, 15));
+        Label ikonInput = new Label("🚬");
+        ikonInput.setFont(Font.font(36));
+
+        Label labelTanya = new Label("Berapa batang rokok yang biasanya Anda habiskan dalam 1 hari?");
+        labelTanya.setFont(Font.font("Segoe UI", FontWeight.BOLD, 16));
         labelTanya.setTextFill(Color.web(PUTIH_ASAP));
+        labelTanya.setTextAlignment(TextAlignment.CENTER);
         labelTanya.setWrapText(true);
 
-        HBox barisInput = new HBox(10);
+        Label labelSubTanya = new Label("Sistem akan membagi kuota menjadi Zona Hijau (toleransi) & Zona Merah (bahaya).");
+        labelSubTanya.setFont(Font.font("Segoe UI", 12));
+        labelSubTanya.setTextFill(Color.web(TEKS_REDUP));
+        labelSubTanya.setTextAlignment(TextAlignment.CENTER);
+        labelSubTanya.setWrapText(true);
+
+        HBox barisInput = new HBox(12);
         barisInput.setAlignment(Pos.CENTER);
 
         TextField fieldJumlah = new TextField();
@@ -200,59 +254,81 @@ public class Main extends Application {
         fieldJumlah.setStyle(
             "-fx-background-color: " + PUTIH_ASAP + ";" +
             "-fx-text-fill: " + HITAM_ARANG + ";" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 8 12 8 12;"
+            "-fx-background-radius: 10;" +
+            "-fx-padding: 10 14 10 14;"
         );
 
-        Button btnMulai = new Button("Mulai Target 🚬");
+        Button btnMulai = new Button("Mulai Target 🚀");
         btnMulai.setStyle(
-            "-fx-background-color: " + COKLAT_FILTER + ";" +
+            "-fx-background-color: linear-gradient(to right, " + COKLAT_FILTER + ", #B87A40);" +
             "-fx-text-fill: " + PUTIH_ASAP + ";" +
             "-fx-font-weight: bold;" +
             "-fx-font-size: 14px;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 8 18 8 18;" +
+            "-fx-background-radius: 10;" +
+            "-fx-padding: 10 20 10 20;" +
             "-fx-cursor: hand;"
         );
 
         barisInput.getChildren().addAll(fieldJumlah, btnMulai);
-        kartuInput.getChildren().addAll(labelTanya, barisInput);
+        kartuInput.getChildren().addAll(ikonInput, labelTanya, labelSubTanya, barisInput);
 
-        // --- BANNER "SAATNYA BERHENTI MEROKOK!" ---
-        VBox bannerBerhenti = new VBox(8);
-        bannerBerhenti.setAlignment(Pos.CENTER);
-        bannerBerhenti.setPadding(new Insets(14));
-        bannerBerhenti.setMaxWidth(640);
-        bannerBerhenti.setVisible(false);
-        bannerBerhenti.setManaged(false);
-        bannerBerhenti.setStyle(
-            "-fx-background-color: linear-gradient(to right, " + MERAH_BARA + ", " + COKLAT_GELAP + ");" +
-            "-fx-background-radius: 12;"
+        // --- DASHBOARD STATUS & STATISTIK 3 KARTU ---
+        VBox panelDashboard = new VBox(12);
+        panelDashboard.setAlignment(Pos.CENTER);
+        panelDashboard.setPadding(new Insets(16));
+        panelDashboard.setMaxWidth(680);
+        panelDashboard.setVisible(false);
+        panelDashboard.setManaged(false);
+        panelDashboard.setStyle(
+            "-fx-background-color: " + HITAM_KARTU + ";" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: " + ABU_GELAP + ";" +
+            "-fx-border-radius: 16;" +
+            "-fx-border-width: 1.5;"
         );
+        panelDashboard.setEffect(new DropShadow(14, Color.rgb(0, 0, 0, 0.55)));
 
         Label teksBerhenti = new Label("🔥 SAATNYA BERHENTI MEROKOK! 🔥");
-        teksBerhenti.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 20));
+        teksBerhenti.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 19));
         teksBerhenti.setTextFill(Color.web(PUTIH_ASAP));
 
+        // 3 Kartu Statistik Mini
+        HBox barisStatistik = new HBox(12);
+        barisStatistik.setAlignment(Pos.CENTER);
+
+        lblAngkaTerhisap = new Label("0");
+        lblAngkaSisaHijau = new Label("0");
+        lblAngkaTotalTarget = new Label("0");
+
+        VBox statTerhisap = buatKartuStatistik("TERHISAP", lblAngkaTerhisap, MERAH_BARA);
+        VBox statSisaHijau = buatKartuStatistik("SISA HIJAU", lblAngkaSisaHijau, HIJAU_TERANG);
+        VBox statTotal = buatKartuStatistik("TARGET HARI INI", lblAngkaTotalTarget, COKLAT_FILTER);
+
+        HBox.setHgrow(statTerhisap, Priority.ALWAYS);
+        HBox.setHgrow(statSisaHijau, Priority.ALWAYS);
+        HBox.setHgrow(statTotal, Priority.ALWAYS);
+        barisStatistik.getChildren().addAll(statTerhisap, statSisaHijau, statTotal);
+
         labelStatusKuota = new Label("Habiskan dulu tombol hijau (jika terpaksa). Tombol merah terkunci!");
-        labelStatusKuota.setFont(Font.font("Segoe UI", 13));
-        labelStatusKuota.setTextFill(Color.web(PUTIH_ASAP));
+        labelStatusKuota.setFont(Font.font("Segoe UI", FontWeight.SEMI_BOLD, 13));
+        labelStatusKuota.setTextFill(Color.web(TEKS_REDUP));
 
         progressBarBahaya = new ProgressBar(0.0);
-        progressBarBahaya.setPrefWidth(480);
+        progressBarBahaya.setPrefWidth(620);
+        progressBarBahaya.setPrefHeight(12);
         progressBarBahaya.setStyle("-fx-accent: " + HIJAU_AMAN + ";");
 
-        bannerBerhenti.getChildren().addAll(teksBerhenti, labelStatusKuota, progressBarBahaya);
+        panelDashboard.getChildren().addAll(teksBerhenti, barisStatistik, progressBarBahaya, labelStatusKuota);
 
-        // --- GRID BARIS & KOLOM BATANG ROKOK ---
+        // --- GRID BATANG ROKOK ---
         gridRokok = new FlowPane();
         gridRokok.setHgap(12);
         gridRokok.setVgap(12);
-        gridRokok.setPadding(new Insets(16));
+        gridRokok.setPadding(new Insets(18));
         gridRokok.setAlignment(Pos.CENTER);
-        gridRokok.setStyle("-fx-background-color: " + HITAM_KARTU + "; -fx-background-radius: 12;");
+        gridRokok.setStyle("-fx-background-color: " + HITAM_KARTU + "; -fx-background-radius: 14;");
 
         ScrollPane scrollGrid = new ScrollPane(gridRokok);
         scrollGrid.setFitToWidth(true);
@@ -260,43 +336,59 @@ public class Main extends Application {
         scrollGrid.setManaged(false);
         scrollGrid.setStyle(
             "-fx-background: " + HITAM_ARANG + ";" +
-            "-fx-border-color: transparent;"
+            "-fx-border-color: " + ABU_GELAP + ";" +
+            "-fx-border-radius: 14;" +
+            "-fx-background-radius: 14;"
         );
         VBox.setVgrow(scrollGrid, Priority.ALWAYS);
 
-        // --- PANEL BAWAH ---
+        // --- PANEL TOMBOL AKSI BAWAH ---
         HBox panelBawah = new HBox(12);
         panelBawah.setAlignment(Pos.CENTER);
         panelBawah.setVisible(false);
         panelBawah.setManaged(false);
 
-        Button btnCek24Jam = new Button("⏱️ Simulasi Selesai 24 Jam (Cek Hasil)");
+        Button btnCek24Jam = new Button("⏱️ Cek Hasil 24 Jam");
         btnCek24Jam.setStyle(
             "-fx-background-color: " + PUTIH_ASAP + ";" +
             "-fx-text-fill: " + HITAM_ARANG + ";" +
             "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 8 14 8 14;" +
+            "-fx-font-size: 13px;" +
+            "-fx-background-radius: 10;" +
+            "-fx-padding: 10 16 10 16;" +
             "-fx-cursor: hand;"
         );
         btnCek24Jam.setOnAction(e -> evaluasiAkhir24Jam());
 
-        Button btnUbahTarget = new Button("🔄 Reset Target");
-        btnUbahTarget.setStyle(
+        Button btnUbahJumlah = new Button("➕ Tambah Target (" + totalBatang + " Btg)");
+        btnUbahJumlah.setStyle(
+            "-fx-background-color: " + HIJAU_AMAN + ";" +
+            "-fx-text-fill: " + PUTIH_ASAP + ";" +
+            "-fx-font-weight: bold;" +
+            "-fx-font-size: 13px;" +
+            "-fx-background-radius: 10;" +
+            "-fx-padding: 10 16 10 16;" +
+            "-fx-cursor: hand;"
+        );
+
+        Button btnResetSesi = new Button("🔄 Reset Sesi");
+        btnResetSesi.setStyle(
             "-fx-background-color: " + COKLAT_FILTER + ";" +
             "-fx-text-fill: " + PUTIH_ASAP + ";" +
             "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 8 14 8 14;" +
+            "-fx-font-size: 13px;" +
+            "-fx-background-radius: 10;" +
+            "-fx-padding: 10 16 10 16;" +
             "-fx-cursor: hand;"
         );
-        btnUbahTarget.setOnAction(e -> {
+
+        btnResetSesi.setOnAction(e -> {
             if (timer24Jam != null) timer24Jam.stop();
             fieldJumlah.clear();
             kartuInput.setVisible(true);
             kartuInput.setManaged(true);
-            bannerBerhenti.setVisible(false);
-            bannerBerhenti.setManaged(false);
+            panelDashboard.setVisible(false);
+            panelDashboard.setManaged(false);
             scrollGrid.setVisible(false);
             scrollGrid.setManaged(false);
             panelBawah.setVisible(false);
@@ -304,9 +396,11 @@ public class Main extends Application {
             labelTimer.setText("⏳ 24:00:00");
         });
 
-        panelBawah.getChildren().addAll(btnCek24Jam, btnUbahTarget);
+        btnUbahJumlah.setOnAction(e -> tampilkanDialogUbahTarget(btnUbahJumlah));
 
-        // AKSI TOMBOL MULAI TARGET
+        panelBawah.getChildren().addAll(btnCek24Jam, btnUbahJumlah, btnResetSesi);
+
+        // AKSI MULAI TARGET
         btnMulai.setOnAction(e -> {
             String teksInput = fieldJumlah.getText().trim();
             try {
@@ -315,40 +409,141 @@ public class Main extends Application {
                     tampilkanAlertInfo("Input Tidak Valid", "Masukkan angka antara 1 sampai 100 batang.");
                     return;
                 }
-                // SEMBUNYIKAN KARTU INPUT SETELAH TARGET DIPILIH
                 kartuInput.setVisible(false);
                 kartuInput.setManaged(false);
+                btnUbahJumlah.setText("➕ Tambah Target (" + jumlah + " Btg)");
 
-                inisialisasiTargetRokok(jumlah, bannerBerhenti, scrollGrid, panelBawah);
+                inisialisasiTargetRokok(jumlah, panelDashboard, scrollGrid, panelBawah);
             } catch (NumberFormatException ex) {
-                tampilkanAlertInfo("Format Salah", "Harap masukkan angka bulat saja (contoh: 10).");
+                tampilkanAlertInfo("Format Salah", "Harap masukkan angka bulat saja (contoh: 12).");
             }
         });
 
-        kontenTengah.getChildren().addAll(kartuInput, bannerBerhenti, scrollGrid, panelBawah);
+        kontenTengah.getChildren().addAll(kartuInput, panelDashboard, scrollGrid, panelBawah);
         rootUtama.setCenter(kontenTengah);
 
         pembungkusLayar.getChildren().addAll(rootUtama, lapisanAnimasiKereta);
 
-        Scene sceneUtama = new Scene(pembungkusLayar, 720, 740);
+        Scene sceneUtama = new Scene(pembungkusLayar, 740, 760);
         primaryStage.setScene(sceneUtama);
     }
 
-    // =========================================================================
-    // EFEK ANIMASI KERETA DENGAN ASAP LEWAT SETIAP TOMBOL ROKOK DIPENCET
-    // =========================================================================
-    private void jalankanAnimasiKeretaAsap(boolean isZonaHijau) {
-        // Rangkaian Kereta Uap + Kepulan Asap
-        HBox keretaBox = new HBox(4);
-        keretaBox.setAlignment(Pos.CENTER_LEFT);
-        keretaBox.setPadding(new Insets(6, 14, 6, 14));
-        keretaBox.setStyle(
-            "-fx-background-color: rgba(20, 20, 20, 0.85);" +
-            "-fx-background-radius: 20;" +
-            "-fx-border-color: " + (isZonaHijau ? COKLAT_FILTER : MERAH_BARA) + ";" +
-            "-fx-border-radius: 20;" +
+    private VBox buatKartuStatistik(String judul, Label labelAngka, String warnaAksen) {
+        VBox box = new VBox(4);
+        box.setAlignment(Pos.CENTER);
+        box.setPadding(new Insets(10, 14, 10, 14));
+        box.setStyle(
+            "-fx-background-color: " + HITAM_ARANG + ";" +
+            "-fx-background-radius: 10;" +
+            "-fx-border-color: " + warnaAksen + ";" +
+            "-fx-border-radius: 10;" +
             "-fx-border-width: 1.5;"
         );
+
+        labelAngka.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 22));
+        labelAngka.setTextFill(Color.web(warnaAksen));
+
+        Label lblJudul = new Label(judul);
+        lblJudul.setFont(Font.font("Segoe UI", FontWeight.BOLD, 10));
+        lblJudul.setTextFill(Color.web(TEKS_REDUP));
+
+        box.getChildren().addAll(labelAngka, lblJudul);
+        return box;
+    }
+
+    // =========================================================================
+    // DIALOG KUSTOM NAIKKAN TOTAL TARGET (12 JADI 20) - TIDAK BISA DIKURANGI
+    // =========================================================================
+    private void tampilkanDialogUbahTarget(Button btnUbahJumlah) {
+        Dialog<Integer> dialog = new Dialog<>();
+        dialog.setTitle("Tambah Total Target Rokok");
+
+        DialogPane pane = dialog.getDialogPane();
+        pane.setStyle(
+            "-fx-background-color: " + HITAM_KARTU + ";" +
+            "-fx-border-color: " + COKLAT_FILTER + ";" +
+            "-fx-border-width: 2;"
+        );
+
+        VBox isi = new VBox(12);
+        isi.setPadding(new Insets(20));
+        isi.setAlignment(Pos.CENTER);
+
+        Label judul = new Label("Tambah Total Target Harian");
+        judul.setFont(Font.font("Segoe UI", FontWeight.BOLD, 18));
+        judul.setTextFill(Color.web(PUTIH_ASAP));
+
+        Label info = new Label(
+            "Target saat ini: " + totalBatang + " batang | Sudah terhisap: " + rokokTerhisap + " batang.\n" +
+            "Masukkan jumlah total target baru (harus lebih besar dari " + totalBatang + ", misal: 20):"
+        );
+        info.setFont(Font.font("Segoe UI", 13));
+        info.setTextFill(Color.web(TEKS_REDUP));
+        info.setTextAlignment(TextAlignment.CENTER);
+        info.setWrapText(true);
+
+        TextField inputBaru = new TextField(String.valueOf(totalBatang + 1));
+        inputBaru.setMaxWidth(160);
+        inputBaru.setAlignment(Pos.CENTER);
+        inputBaru.setStyle(
+            "-fx-background-color: " + PUTIH_ASAP + ";" +
+            "-fx-text-fill: " + HITAM_ARANG + ";" +
+            "-fx-font-size: 16px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 8;" +
+            "-fx-padding: 8;"
+        );
+
+        isi.getChildren().addAll(judul, info, inputBaru);
+        pane.setContent(isi);
+
+        ButtonType btnSimpan = new ButtonType("Terapkan", ButtonBar.ButtonData.OK_DONE);
+        ButtonType btnBatal = new ButtonType("Batal", ButtonBar.ButtonData.CANCEL_CLOSE);
+        pane.getButtonTypes().addAll(btnSimpan, btnBatal);
+
+        dialog.setResultConverter(tombol -> {
+            if (tombol == btnSimpan) {
+                try {
+                    return Integer.parseInt(inputBaru.getText().trim());
+                } catch (NumberFormatException ex) {
+                    return -1;
+                }
+            }
+            return null;
+        });
+
+        dialog.showAndWait().ifPresent(targetBaru -> {
+            if (targetBaru <= 0 || targetBaru > 100) {
+                tampilkanAlertInfo("Input Tidak Valid", "Masukkan angka antara 1 sampai 100 batang.");
+                return;
+            }
+            if (targetBaru <= totalBatang) {
+                tampilkanAlertInfo(
+                    "Tidak Bisa Dikurangi",
+                    "Target hanya bisa ditambah! Masukkan angka lebih besar dari target saat ini (" + totalBatang + " batang)."
+                );
+                return;
+            }
+            ubahTotalTargetRokok(targetBaru);
+            btnUbahJumlah.setText("➕ Tambah Target (" + targetBaru + " Btg)");
+        });
+    }
+
+    // =========================================================================
+    // EFEK ANIMASI KERETA DENGAN ASAP LEWAT
+    // =========================================================================
+    private void jalankanAnimasiKeretaAsap(boolean isZonaHijau) {
+        HBox keretaBox = new HBox(6);
+        keretaBox.setAlignment(Pos.CENTER_LEFT);
+        keretaBox.setPadding(new Insets(8, 16, 8, 16));
+        keretaBox.setStyle(
+            "-fx-background-color: rgba(18, 18, 18, 0.92);" +
+            "-fx-background-radius: 22;" +
+            "-fx-border-color: " + (isZonaHijau ? HIJAU_TERANG : MERAH_BARA) + ";" +
+            "-fx-border-radius: 22;" +
+            "-fx-border-width: 2;"
+        );
+        keretaBox.setEffect(new DropShadow(12, Color.BLACK));
 
         Label asapEkor = new Label("☁️💨☁️💨");
         asapEkor.setFont(Font.font(22));
@@ -360,26 +555,23 @@ public class Main extends Application {
         Label lokomotif = new Label("🚂💨");
         lokomotif.setFont(Font.font(28));
 
-        Label teksAsap = new Label(isZonaHijau ? " -1 Batang (Kuota Berkurang!)" : " +1 Racun Zona Merah!");
+        Label teksAsap = new Label(isZonaHijau ? " -1 Batang (Zona Toleransi)" : " +1 Racun Zona Merah!");
         teksAsap.setFont(Font.font("Segoe UI", FontWeight.BOLD, 13));
         teksAsap.setTextFill(Color.web(isZonaHijau ? PUTIH_ASAP : MERAH_BARA));
 
         keretaBox.getChildren().addAll(asapEkor, gerbong, lokomotif, teksAsap);
 
-        // Posisikan di bagian atas-tengah layar di atas grid
-        double lebarLayar = primaryStage.getWidth() > 0 ? primaryStage.getWidth() : 720;
-        keretaBox.setLayoutY(148);
-        keretaBox.setTranslateX(-420);
+        double lebarLayar = primaryStage.getWidth() > 0 ? primaryStage.getWidth() : 740;
+        keretaBox.setLayoutY(165);
+        keretaBox.setTranslateX(-440);
 
         lapisanAnimasiKereta.getChildren().add(keretaBox);
 
-        // Animasi Kereta Melaju dari Kiri ke Kanan Layar
         TranslateTransition melaju = new TranslateTransition(Duration.seconds(1.85), keretaBox);
-        melaju.setFromX(-420);
+        melaju.setFromX(-440);
         melaju.setToX(lebarLayar + 100);
         melaju.setInterpolator(Interpolator.EASE_IN);
 
-        // Efek asap mengepul naik-turun ringan selama kereta melintas
         TranslateTransition asapGoyang = new TranslateTransition(Duration.millis(220), asapEkor);
         asapGoyang.setFromY(-3);
         asapGoyang.setToY(3);
@@ -393,93 +585,135 @@ public class Main extends Application {
     }
 
     // =========================================================================
-    // LOGIKA PEMBAGIAN WARNA (HIJAU & MERAH) DAN PENGUNCIAN TOMBOL MERAH
+    // LOGIKA PEMBAGIAN WARNA & UPDATE TARGET (12 JADI 20)
     // =========================================================================
-    private void inisialisasiTargetRokok(int jumlah, VBox banner, ScrollPane scroll, HBox panelBawah) {
+    private void inisialisasiTargetRokok(int jumlah, VBox panelDashboard, ScrollPane scroll, HBox panelBawah) {
         this.totalBatang = jumlah;
         this.batasHijau = (int) Math.ceil(jumlah / 2.0);
         this.rokokTerhisap = 0;
         this.sisaDetik24Jam = 24 * 3600;
 
-        banner.setVisible(true);
-        banner.setManaged(true);
+        panelDashboard.setVisible(true);
+        panelDashboard.setManaged(true);
         scroll.setVisible(true);
         scroll.setManaged(true);
         panelBawah.setVisible(true);
         panelBawah.setManaged(true);
 
-        gridRokok.getChildren().clear();
-        daftarTombolRokok.clear();
-
-        for (int i = 0; i < totalBatang; i++) {
-            boolean isZonaHijau = i < batasHijau;
-            Button tombolRokok = buatTombolBatangRokok(i + 1, isZonaHijau);
-            daftarTombolRokok.add(tombolRokok);
-            gridRokok.getChildren().add(tombolRokok);
-        }
-
+        bangunUlangGridRokok();
         perbaruiStatusTampilan();
         mulaiTimer24Jam();
     }
 
-    private Button buatTombolBatangRokok(int nomor, boolean isZonaHijau) {
-        HBox visualRokok = new HBox(2);
+    private void ubahTotalTargetRokok(int targetBaru) {
+        this.totalBatang = targetBaru;
+        this.batasHijau = (int) Math.ceil(this.totalBatang / 2.0);
+
+        bangunUlangGridRokok();
+        perbaruiStatusTampilan();
+    }
+
+    private void bangunUlangGridRokok() {
+        gridRokok.getChildren().clear();
+        daftarTombolRokok.clear();
+
+        boolean kuotaHijauSudahHabis = rokokTerhisap >= batasHijau;
+
+        for (int i = 0; i < totalBatang; i++) {
+            boolean isZonaHijau = i < batasHijau;
+            boolean sudahTerhisap = i < rokokTerhisap;
+            Button tombolRokok = buatTombolBatangRokok(i + 1, isZonaHijau, sudahTerhisap, kuotaHijauSudahHabis);
+
+            daftarTombolRokok.add(tombolRokok);
+            gridRokok.getChildren().add(tombolRokok);
+        }
+    }
+
+    private Button buatTombolBatangRokok(int nomor, boolean isZonaHijau, boolean sudahTerhisap, boolean kuotaHijauSudahHabis) {
+        HBox visualRokok = new HBox(0);
         visualRokok.setAlignment(Pos.CENTER);
 
-        Rectangle filterMini = new Rectangle(12, 8, Color.web(COKLAT_FILTER));
-        Rectangle batangMini = new Rectangle(24, 8, Color.web(PUTIH_ASAP));
-        visualRokok.getChildren().addAll(filterMini, batangMini);
+        Rectangle filterMini = new Rectangle(14, 9, Color.web(COKLAT_FILTER));
+        filterMini.setArcWidth(3);
+        filterMini.setArcHeight(3);
 
-        Label lblNomor = new Label("#" + nomor + (isZonaHijau ? " 🌿" : " 🔒"));
-        lblNomor.setFont(Font.font("Segoe UI", FontWeight.BOLD, 12));
+        Rectangle cincinEmas = new Rectangle(2, 9, Color.web("#D4AF37"));
+
+        Rectangle batangMini = new Rectangle(28, 9, Color.web(PUTIH_ASAP));
+        batangMini.setArcWidth(2);
+        batangMini.setArcHeight(2);
+
+        Rectangle ujungBara = new Rectangle(4, 9, Color.web(isZonaHijau ? "#757575" : "#FF5252"));
+
+        visualRokok.getChildren().addAll(filterMini, cincinEmas, batangMini, ujungBara);
+
+        String teksStatus;
+        if (sudahTerhisap) {
+            teksStatus = "#" + nomor + " ✅ HABIS";
+        } else if (isZonaHijau) {
+            teksStatus = "#" + nomor + " 🌿 AMAN";
+        } else if (kuotaHijauSudahHabis) {
+            teksStatus = "#" + nomor + " 🔥 BAHAYA";
+        } else {
+            teksStatus = "#" + nomor + " 🔒 KUNCI";
+        }
+
+        Label lblNomor = new Label(teksStatus);
+        lblNomor.setFont(Font.font("Segoe UI", FontWeight.BOLD, 11));
         lblNomor.setTextFill(Color.web(PUTIH_ASAP));
 
-        VBox isiTombol = new VBox(5, visualRokok, lblNomor);
+        VBox isiTombol = new VBox(6, visualRokok, lblNomor);
         isiTombol.setAlignment(Pos.CENTER);
 
         Button btn = new Button();
         btn.setGraphic(isiTombol);
-        btn.setPrefSize(92, 62);
+        btn.setPrefSize(102, 66);
 
-        String warnaDasar = isZonaHijau ? HIJAU_AMAN : MERAH_BARA;
+        String bgGradient = isZonaHijau
+            ? "linear-gradient(to bottom, " + HIJAU_TERANG + ", " + HIJAU_AMAN + ")"
+            : "linear-gradient(to bottom, " + MERAH_BARA + ", " + MERAH_GELAP + ")";
+
+        String borderWarna = isZonaHijau ? "#81C784" : "#EF9A9A";
+
         btn.setStyle(
-            "-fx-background-color: " + warnaDasar + ";" +
-            "-fx-background-radius: 10;" +
-            "-fx-border-color: " + PUTIH_ASAP + ";" +
-            "-fx-border-radius: 10;" +
-            "-fx-border-width: 1;" +
+            "-fx-background-color: " + bgGradient + ";" +
+            "-fx-background-radius: 12;" +
+            "-fx-border-color: " + borderWarna + ";" +
+            "-fx-border-radius: 12;" +
+            "-fx-border-width: 1.2;" +
             "-fx-cursor: hand;"
         );
+        btn.setEffect(new DropShadow(6, Color.rgb(0, 0, 0, 0.4)));
 
-        // Kunci tombol merah selama tombol hijau belum habis
-        if (!isZonaHijau) {
+        if (sudahTerhisap) {
+            btn.setDisable(true);
+            btn.setOpacity(0.28);
+        } else if (!isZonaHijau && !kuotaHijauSudahHabis) {
             btn.setDisable(true);
             btn.setOpacity(0.45);
         }
 
         btn.setOnAction(event -> {
             btn.setDisable(true);
-            btn.setOpacity(0.30);
+            btn.setOpacity(0.28);
+            lblNomor.setText("#" + nomor + " ✅ HABIS");
             rokokTerhisap++;
 
-            // Jalankan efek kereta dengan asap lewat setiap kali tombol dipencet
             jalankanAnimasiKeretaAsap(isZonaHijau);
 
             ScaleTransition pop = new ScaleTransition(Duration.millis(180), btn);
             pop.setFromX(1.0);
             pop.setFromY(1.0);
-            pop.setToX(0.9);
-            pop.setToY(0.9);
+            pop.setToX(0.92);
+            pop.setToY(0.92);
             pop.play();
 
             perbaruiStatusTampilan();
 
-            // Buka kunci tombol merah jika semua tombol hijau sudah habis
-            if (isZonaHijau && rokokTerhisap == batasHijau) {
+            if (rokokTerhisap >= batasHijau) {
                 bukaKunciTombolMerah();
             }
 
-            // Munculkan notif kejam jika user memencet tombol merah
             if (!isZonaHijau) {
                 tampilkanNotifKejam();
             }
@@ -490,12 +724,13 @@ public class Main extends Application {
 
     private void bukaKunciTombolMerah() {
         for (int i = batasHijau; i < daftarTombolRokok.size(); i++) {
+            if (i < rokokTerhisap) continue;
             Button btnMerah = daftarTombolRokok.get(i);
             btnMerah.setDisable(false);
             btnMerah.setOpacity(1.0);
 
             if (btnMerah.getGraphic() instanceof VBox isi && isi.getChildren().get(1) instanceof Label lbl) {
-                lbl.setText("#" + (i + 1) + " 🔥");
+                lbl.setText("#" + (i + 1) + " 🔥 BAHAYA");
             }
         }
     }
@@ -505,21 +740,27 @@ public class Main extends Application {
         double rasio = (double) rokokTerhisap / totalBatang;
         progressBarBahaya.setProgress(rasio);
 
+        lblAngkaTerhisap.setText(String.valueOf(rokokTerhisap));
+        lblAngkaSisaHijau.setText(String.valueOf(sisaHijau));
+        lblAngkaTotalTarget.setText(String.valueOf(totalBatang));
+
         if (rokokTerhisap < batasHijau) {
-            progressBarBahaya.setStyle("-fx-accent: " + HIJAU_AMAN + ";");
+            progressBarBahaya.setStyle("-fx-accent: " + HIJAU_TERANG + ";");
+            labelStatusKuota.setTextFill(Color.web(TEKS_REDUP));
             labelStatusKuota.setText(
-                "Terhisap: " + rokokTerhisap + "/" + totalBatang +
-                " | Sisa Kuota Hijau: " + sisaHijau + " batang (Tombol Merah Terkunci 🔒)"
+                "Zona Hijau: " + batasHijau + " batang | Zona Merah: " + (totalBatang - batasHijau) + " batang (Terkunci 🔒)"
             );
         } else if (rokokTerhisap == batasHijau) {
             progressBarBahaya.setStyle("-fx-accent: " + MERAH_BARA + ";");
+            labelStatusKuota.setTextFill(Color.web("#FFCDD2"));
             labelStatusKuota.setText(
-                "⚠️ Kuota Hijau HABIS! Tombol Merah Terbuka — STOP SEKARANG!"
+                "⚠️ Kuota Hijau HABIS! Tombol Merah Terbuka — STOP MEROKOK SEKARANG!"
             );
         } else {
             progressBarBahaya.setStyle("-fx-accent: " + MERAH_BARA + ";");
+            labelStatusKuota.setTextFill(Color.web(MERAH_BARA));
             labelStatusKuota.setText(
-                "🚨 BAHAYA! Anda masuk zona MERAH (" + rokokTerhisap + "/" + totalBatang + " batang)"
+                "🚨 BAHAYA! Anda sudah melewati batas dan masuk ke ZONA MERAH!"
             );
         }
     }
@@ -596,6 +837,7 @@ public class Main extends Application {
         VBox konten = new VBox(14);
         konten.setAlignment(Pos.CENTER);
         konten.setPadding(new Insets(25));
+        konten.setMaxWidth(440);
         konten.setStyle(
             "-fx-background-color: " + HITAM_ARANG + ";" +
             "-fx-border-color: " + MERAH_BARA + ";" +
@@ -605,11 +847,16 @@ public class Main extends Application {
         Label emotKejam = new Label("💀🔥😡");
         emotKejam.setFont(Font.font(44));
 
-        Label pesan = new Label("ah gitu doang g bisa");
-        pesan.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 24));
-        pesan.setTextFill(Color.web(MERAH_BARA));
+        // Ambil kalimat acak dari 20 daftar pesan kejam
+        String kalimatAcak = PESAN_KEJAM[RANDOM.nextInt(PESAN_KEJAM.length)];
 
-        Label ket = new Label("Kamu sudah melewati batas pengurangan harian dan masuk ke zona merah!");
+        Label pesan = new Label(kalimatAcak);
+        pesan.setFont(Font.font("Segoe UI", FontWeight.EXTRA_BOLD, 21));
+        pesan.setTextFill(Color.web(MERAH_BARA));
+        pesan.setWrapText(true);
+        pesan.setTextAlignment(TextAlignment.CENTER);
+
+        Label ket = new Label("Batang ke-" + rokokTerhisap + " dari " + totalBatang + " — Kamu sudah melewati batas pengurangan harian!");
         ket.setWrapText(true);
         ket.setTextAlignment(TextAlignment.CENTER);
         ket.setTextFill(Color.web(PUTIH_ASAP));
@@ -628,7 +875,7 @@ public class Main extends Application {
         alert.showAndWait();
     }
 
-    public static void main(String args) {
+    public static void main(String[] args) {
         launch(args);
     }
 }
